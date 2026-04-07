@@ -17,11 +17,19 @@ Run both with `bun dev` from the root. Vite proxies all `/api/*` requests to `ht
 ## Key Conventions
 
 - All server routes are prefixed with `/api` (e.g. `/api/health`, `/api/auth/login`)
-- Sessions are stored in PostgreSQL via `connect-pg-simple` — no JWTs
 - Prisma schema lives in `server/prisma/schema.prisma`
 - The seed script (`server/prisma/seed.ts`) creates the admin user on first run via `bun db:seed`
 - Environment variables go in `server/.env` (copy from `server/.env.example`)
 - Bun runs TypeScript directly — no compilation step needed for dev
+
+## Frontend UI
+
+- **shadcn/ui v4** with default theme, built on Base UI (`@base-ui/react`) primitives
+- Components live in `client/src/components/ui/` — add new ones via `npx shadcn@latest add <component>`
+- Path alias: `@/` maps to `client/src/`
+- Use theme tokens (`bg-muted`, `text-destructive`, etc.) instead of hardcoded Tailwind colors
+- Auth client uses `better-auth` with admin plugin (`client/src/lib/auth-client.ts`)
+- Forms use React Hook Form + Zod for validation
 
 ## Domain Model
 
@@ -33,11 +41,25 @@ Run both with `bun dev` from the root. Vite proxies all `/api/*` requests to `ht
 - `ADMIN` — seeded at deployment; manages agents
 - `AGENT` — created by admin; handles tickets
 
+## Authentication
+
+- **better-auth** (v1.5.6) — session-based auth with PostgreSQL persistence, no JWTs
+- Sign-up is disabled — only admin can create users (agents) via the admin plugin
+- Server config: `server/src/lib/auth.ts` — Prisma adapter, email/password enabled, admin plugin
+- All auth routes handled by `app.all('/api/auth/*', toNodeHandler(auth))`
+- Auth middleware: `server/src/middleware/auth.ts` — `requireAuth` validates session from cookie and attaches to `req.session`
+- Express Request type augmented with `session` in `server/src/types.d.ts`
+- Client auth: `client/src/lib/auth-client.ts` — exports `useSession`, `signIn`, `signOut`
+- Protected routes use `<ProtectedRoute>` wrapper in `client/src/components/ProtectedRoute.tsx`
+- Login calls `POST /api/auth/sign-in/email`; session cookie set automatically by better-auth
+- Prisma models for auth: `User`, `Session`, `Account`, `Verification` (all managed by better-auth)
+- Admin user seeded via `bun db:seed` using `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars
+
 ## Database
 
 - PostgreSQL + Prisma ORM
-- Session table is created automatically by `connect-pg-simple` (not in Prisma schema)
-- Prisma models: `User`, `Ticket`, `KnowledgeBase`
+- Session/Account/Verification tables managed by better-auth (in Prisma schema, not `connect-pg-simple`)
+- Prisma models: `User`, `Session`, `Account`, `Verification`, `Ticket`, `KnowledgeBase`
 
 ## AI
 
@@ -49,7 +71,7 @@ Run both with `bun dev` from the root. Vite proxies all `/api/*` requests to `ht
 
 See `implementation-plan.md` for the full task breakdown. Phases:
 1. Project setup ✅
-2. Authentication
+2. Authentication (in progress — login page built with shadcn)
 3. Ticket management (core)
 4. User management
 5. AI features
@@ -60,11 +82,12 @@ See `implementation-plan.md` for the full task breakdown. Phases:
 ## Environment Variables (server/.env)
 
 ```
-DATABASE_URL        PostgreSQL connection string
-SESSION_SECRET      Long random string for signing session cookies
-CLIENT_URL          Frontend origin for CORS (default: http://localhost:5173)
-PORT                Server port (default: 3000)
-ADMIN_EMAIL         Email for the seeded admin user
-ADMIN_PASSWORD      Password for the seeded admin user
-ANTHROPIC_API_KEY   Claude API key
+DATABASE_URL          PostgreSQL connection string
+BETTER_AUTH_SECRET    Session signing secret
+BETTER_AUTH_URL       Server base URL for auth (e.g. http://localhost:3000)
+CLIENT_URL            Frontend origin for CORS (default: http://localhost:5173)
+PORT                  Server port (default: 3000)
+ADMIN_EMAIL           Email for the seeded admin user
+ADMIN_PASSWORD        Password for the seeded admin user
+ANTHROPIC_API_KEY     Claude API key
 ```
