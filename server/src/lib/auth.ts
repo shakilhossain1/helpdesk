@@ -12,5 +12,13 @@ export const auth = betterAuth({
     disableSignUp: true,
   },
   trustedOrigins: [process.env.CLIENT_URL || "http://localhost:5173"],
+  advanced: {
+    cookiePrefix: "helpdesk",
+    defaultCookieAttributes: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax" as const,
+    },
+  },
   plugins: [admin()],
 })

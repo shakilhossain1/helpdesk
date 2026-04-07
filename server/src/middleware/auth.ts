@@ -19,3 +19,13 @@ export async function requireAuth(
   req.session = session
   next()
 }
+
+export function requireRole(...roles: string[]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.session || !req.session.user.role || !roles.includes(req.session.user.role)) {
+      res.status(403).json({ error: "Forbidden" })
+      return
+    }
+    next()
+  }
+}

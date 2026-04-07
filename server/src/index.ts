@@ -1,13 +1,27 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { requireAuth } from './middleware/auth'
 import prisma from './lib/prisma'
 
+if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
+  console.error("BETTER_AUTH_SECRET must be set to a random string of at least 32 characters")
+  process.exit(1)
+}
+
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is required")
+  process.exit(1)
+}
+
 const app = express()
 const PORT = process.env.PORT ?? 3000
+
+app.use(helmet())
 
 app.use(
   cors({
@@ -16,7 +30,15 @@ app.use(
   })
 )
 
-app.all('/api/auth/*', toNodeHandler(auth))
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later' },
+})
+
+app.all('/api/auth/*', authLimiter, toNodeHandler(auth))
 
 app.use(express.json())
 
@@ -25,7 +47,8 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.get('/api/me', requireAuth, (req, res) => {
-  res.json(req.session)
+  const { id, name, email, role, image } = req.session.user
+  res.json({ user: { id, name, email, role, image } })
 })
 
 app.listen(PORT, async () => {

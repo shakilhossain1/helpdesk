@@ -1,12 +1,13 @@
 import { Navigate } from "react-router-dom"
 import { useSession } from "../lib/auth-client"
+import { type UserRole } from "../constants/roles"
 
 export default function ProtectedRoute({
   children,
   role,
 }: {
   children: React.ReactNode
-  role?: string
+  role?: UserRole
 }) {
   const { data: session, isPending } = useSession()
 

@@ -3,6 +3,7 @@ import LoginPage from "./pages/LoginPage"
 import HomePage from "./pages/HomePage"
 import UsersPage from "./pages/UsersPage"
 import ProtectedRoute from "./components/ProtectedRoute"
+import { ROLES } from "./constants/roles"
 
 export default function App() {
   return (
@@ -20,7 +21,7 @@ export default function App() {
         <Route
           path="/users"
           element={
-            <ProtectedRoute role="admin">
+            <ProtectedRoute role={ROLES.ADMIN}>
               <UsersPage />
             </ProtectedRoute>
           }
