@@ -3,8 +3,10 @@ import { useSession } from "../lib/auth-client"
 
 export default function ProtectedRoute({
   children,
+  role,
 }: {
   children: React.ReactNode
+  role?: string
 }) {
   const { data: session, isPending } = useSession()
 
@@ -18,6 +20,10 @@ export default function ProtectedRoute({
 
   if (!session) {
     return <Navigate to="/login" />
+  }
+
+  if (role && session.user.role !== role) {
+    return <Navigate to="/" />
   }
 
   return <>{children}</>

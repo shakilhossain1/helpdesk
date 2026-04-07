@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import LoginPage from "./pages/LoginPage"
 import HomePage from "./pages/HomePage"
+import UsersPage from "./pages/UsersPage"
 import ProtectedRoute from "./components/ProtectedRoute"
 
 export default function App() {
@@ -13,6 +14,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <HomePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute role="admin">
+              <UsersPage />
             </ProtectedRoute>
           }
         />
