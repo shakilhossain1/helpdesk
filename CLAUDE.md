@@ -79,6 +79,16 @@ See `implementation-plan.md` for the full task breakdown. Phases:
 7. Dashboard
 8. Polish & hardening
 
+## E2E Testing
+
+- **Playwright** for end-to-end tests
+- Test files live in `e2e/` at the project root (e.g. `e2e/login.spec.ts`)
+- Config: `playwright.config.ts` at the project root
+- Use the `e2e-test-writer` agent to write new E2E tests — it follows project conventions for locators, auth helpers, and shadcn/Base UI component patterns
+- Run tests: `npx playwright test` (or `--headed` / `--ui` / `--debug`)
+- Tests use accessible locators (`getByRole`, `getByLabel`, `getByText`) over CSS selectors
+- Auth helper: `e2e/helpers/auth.ts` — reusable `loginAsAdmin` function
+
 ## Environment Variables (server/.env)
 
 ```
