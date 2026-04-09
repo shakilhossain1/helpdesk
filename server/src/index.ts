@@ -42,7 +42,7 @@ const authLimiter = rateLimit({
   skip: () => !isProduction,
 })
 
-app.all('/api/auth/*', authLimiter, toNodeHandler(auth))
+app.all('/api/auth/{*splat}', authLimiter, toNodeHandler(auth))
 
 app.use(express.json())
 
