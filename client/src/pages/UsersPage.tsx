@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import axios from "axios"
 import Navbar from "../components/Navbar"
 import {
   Table,
@@ -9,6 +10,7 @@ import {
   TableRow,
 } from "../components/ui/table"
 import { Badge } from "../components/ui/badge"
+import { Skeleton } from "../components/ui/skeleton"
 
 interface User {
   id: string
@@ -20,27 +22,13 @@ interface User {
 }
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    async function fetchUsers() {
-      try {
-        const res = await fetch("/api/users", { credentials: "include" })
-        if (!res.ok) {
-          throw new Error("Failed to fetch users")
-        }
-        const data = await res.json()
-        setUsers(data.users)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong")
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchUsers()
-  }, [])
+  const { data: users = [], isLoading, error } = useQuery({
+    queryKey: ["users"],
+    queryFn: async () => {
+      const { data } = await axios.get("/api/users")
+      return data.users as User[]
+    },
+  })
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -53,10 +41,9 @@ export default function UsersPage() {
           </span>
         </div>
 
-        {loading && <p className="text-muted-foreground">Loading users…</p>}
-        {error && <p className="text-destructive">{error}</p>}
+        {error && <p className="text-destructive">Something went wrong</p>}
 
-        {!loading && !error && (
+        {!error && (
           <div className="rounded-lg border bg-white">
             <Table>
               <TableHeader>
@@ -69,7 +56,17 @@ export default function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.length === 0 ? (
+                {isLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                      <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
+                      <TableCell><Skeleton className="h-5 w-14 rounded-full" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : users.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                       No users found

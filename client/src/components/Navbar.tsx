@@ -13,7 +13,7 @@ export default function Navbar() {
   return (
     <nav className="bg-white shadow">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-800">Helpdesk</h1>
+        <Link to="/" className="text-xl font-bold text-gray-800">Helpdesk</Link>
         <div className="flex items-center gap-4">
           {session?.user?.role === "admin" && (
             <Link to="/users" className="text-sm text-gray-600 hover:text-gray-800">

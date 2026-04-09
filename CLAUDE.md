@@ -30,6 +30,7 @@ Run both with `bun dev` from the root. Vite proxies all `/api/*` requests to `ht
 - Use theme tokens (`bg-muted`, `text-destructive`, etc.) instead of hardcoded Tailwind colors
 - Auth client uses `better-auth` with admin plugin (`client/src/lib/auth-client.ts`)
 - Forms use React Hook Form + Zod for validation
+- Data fetching uses **Axios** + **TanStack React Query** (`@tanstack/react-query`) — do not use `fetch` or raw `useEffect` for API calls
 
 ## Domain Model
 
