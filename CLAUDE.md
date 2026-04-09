@@ -80,6 +80,18 @@ See `implementation-plan.md` for the full task breakdown. Phases:
 7. Dashboard
 8. Polish & hardening
 
+## Component Testing
+
+- **Vitest** + **React Testing Library** for component tests
+- Test files live next to the component: `ComponentName.test.tsx`
+- Test setup: `client/src/test/setup.ts` (loads jest-dom matchers)
+- Shared test wrapper: `client/src/test/test-utils.tsx` — `renderWithProviders` wraps components in QueryClientProvider + MemoryRouter
+- Run tests: `bun run test` from `client/` (not `bun test` — that invokes Bun's built-in runner)
+- Run in watch mode: `bun run test:watch`
+- Mock API calls with `vi.mock("axios")` and `vi.mocked(axios)` — do not mock React Query itself
+- Mock `auth-client` module when the component or its children use `useSession`
+- Use accessible queries (`getByRole`, `getByText`, `getByLabel`) over test IDs or CSS selectors
+
 ## E2E Testing
 
 - **Playwright** for end-to-end tests
