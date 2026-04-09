@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { requireAuth } from './middleware/auth'
+import usersRouter from './routes/users'
 import prisma from './lib/prisma'
 
 if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
@@ -48,6 +49,8 @@ app.use(express.json())
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
 })
+
+app.use('/api/users', usersRouter)
 
 app.get('/api/me', requireAuth, (req, res) => {
   const { id, name, email, role, image } = req.session.user
