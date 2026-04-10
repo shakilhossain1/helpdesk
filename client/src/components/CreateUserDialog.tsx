@@ -19,8 +19,8 @@ import {
 } from "./ui/dialog"
 
 const createUserSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().min(1, "Email is required").email("Invalid email address"),
+  name: z.string().trim().min(1, "Name is required"),
+  email: z.string().trim().min(1, "Email is required").email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 })
 
@@ -29,6 +29,8 @@ type CreateUserForm = z.infer<typeof createUserSchema>
 export default function CreateUserDialog() {
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
+
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const {
     register,
@@ -40,20 +42,30 @@ export default function CreateUserDialog() {
   })
 
   const onSubmit = async (data: CreateUserForm) => {
+    setServerError(null)
     const { error } = await authClient.admin.createUser({
       name: data.name,
       email: data.email,
       password: data.password,
       role: ROLES.AGENT as "user",
     })
-    if (error) throw error
+    if (error) {
+      setServerError(error.message || "Failed to create user")
+      return
+    }
     queryClient.invalidateQueries({ queryKey: ["users"] })
     setOpen(false)
     reset()
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) {
+        setServerError(null)
+        reset()
+      }
+    }}>
       <DialogTrigger render={<Button size="lg" />}>
         Create User
       </DialogTrigger>
@@ -64,6 +76,9 @@ export default function CreateUserDialog() {
             Add a new agent to the helpdesk.
           </DialogDescription>
         </DialogHeader>
+        {serverError && (
+          <p className="text-sm text-destructive">{serverError}</p>
+        )}
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
           <div className="grid gap-1.5">
             <Label htmlFor="name">Name</Label>
