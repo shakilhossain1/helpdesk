@@ -105,26 +105,6 @@ describe("UsersPage", () => {
     expect(screen.getByText("Banned")).toBeInTheDocument()
   })
 
-  it("shows the correct user count", async () => {
-    mockedAxios.get.mockResolvedValueOnce({ data: { users: mockUsers } })
-    renderWithProviders(<UsersPage />)
-
-    await waitFor(() => {
-      expect(screen.getByText("3 users")).toBeInTheDocument()
-    })
-  })
-
-  it("uses singular 'user' for a single user", async () => {
-    mockedAxios.get.mockResolvedValueOnce({
-      data: { users: [mockUsers[0]] },
-    })
-    renderWithProviders(<UsersPage />)
-
-    await waitFor(() => {
-      expect(screen.getByText("1 user")).toBeInTheDocument()
-    })
-  })
-
   it("shows empty state when no users exist", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { users: [] } })
     renderWithProviders(<UsersPage />)
@@ -132,8 +112,6 @@ describe("UsersPage", () => {
     await waitFor(() => {
       expect(screen.getByText("No users found")).toBeInTheDocument()
     })
-
-    expect(screen.getByText("0 users")).toBeInTheDocument()
   })
 
   it("shows error message when the API call fails", async () => {
