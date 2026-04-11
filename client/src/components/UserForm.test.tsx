@@ -13,6 +13,7 @@ vi.mock("../lib/auth-client", () => ({
       createUser: vi.fn(),
       updateUser: vi.fn(),
       setUserPassword: vi.fn(),
+      banUser: vi.fn(),
     },
     signOut: vi.fn(),
   },
@@ -28,12 +29,22 @@ const mockedAxios = vi.mocked(axios)
 const mockedCreateUser = vi.mocked(authClient.admin.createUser)
 const mockedUpdateUser = vi.mocked(authClient.admin.updateUser)
 const mockedSetUserPassword = vi.mocked(authClient.admin.setUserPassword)
+const mockedBanUser = vi.mocked(authClient.admin.banUser)
 
 const fakeUser = {
   id: "u1",
   name: "Jane Smith",
   email: "jane@example.com",
   role: "agent" as const,
+  banned: false,
+  createdAt: "2026-01-01T00:00:00Z",
+}
+
+const fakeAdmin = {
+  id: "u2",
+  name: "Admin User",
+  email: "admin@example.com",
+  role: "admin" as const,
   banned: false,
   createdAt: "2026-01-01T00:00:00Z",
 }
@@ -467,5 +478,117 @@ describe("Edit User", () => {
 
     await openEditDialog(user)
     expect(screen.queryByText("Email already taken")).not.toBeInTheDocument()
+  })
+})
+
+describe("Delete User", () => {
+  beforeEach(() => {
+    mockedAxios.get.mockResolvedValue({ data: { users: [fakeUser, fakeAdmin] } })
+  })
+
+  it("shows delete button for agent but not for admin", async () => {
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+      expect(screen.getByText("Admin User")).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole("button", { name: "Delete Jane Smith" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Delete Admin User" })).not.toBeInTheDocument()
+  })
+
+  it("opens confirmation dialog when delete button is clicked", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole("button", { name: "Delete Jane Smith" }))
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+    expect(screen.getByText("Delete User")).toBeInTheDocument()
+    expect(screen.getByText(/Are you sure you want to delete Jane Smith/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument()
+  })
+
+  it("closes dialog when Cancel is clicked", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole("button", { name: "Delete Jane Smith" }))
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+  })
+
+  it("calls banUser and closes dialog on confirm", async () => {
+    mockedBanUser.mockResolvedValueOnce({ data: {}, error: null } as any)
+    const user = userEvent.setup()
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole("button", { name: "Delete Jane Smith" }))
+    await user.click(screen.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => {
+      expect(mockedBanUser).toHaveBeenCalledWith({ userId: "u1" })
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+  })
+
+  it("shows error when banUser fails", async () => {
+    mockedBanUser.mockResolvedValueOnce({
+      data: null,
+      error: { message: "Cannot delete this user" },
+    } as any)
+    const user = userEvent.setup()
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole("button", { name: "Delete Jane Smith" }))
+    await user.click(screen.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => {
+      expect(screen.getByText("Cannot delete this user")).toBeInTheDocument()
+    })
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  })
+
+  it("closes dialog when Escape is pressed", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<UsersPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole("button", { name: "Delete Jane Smith" }))
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+
+    await user.keyboard("{Escape}")
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
   })
 })

@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { authClient } from "../lib/auth-client"
 import Navbar from "../components/Navbar"
 import UsersTable from "../components/UsersTable"
 import UserForm from "../components/UserForm"
@@ -11,16 +13,57 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../components/ui/alert-dialog"
 
 type DialogState =
   | { mode: "closed" }
   | { mode: "create" }
   | { mode: "edit"; user: User }
+  | { mode: "delete"; user: User }
 
 export default function UsersPage() {
   const [dialog, setDialog] = useState<DialogState>({ mode: "closed" })
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
-  const isOpen = dialog.mode !== "closed"
+  const closeDialog = () => {
+    setDialog({ mode: "closed" })
+    setDeleteError(null)
+  }
+
+  const handleDelete = async () => {
+    if (dialog.mode !== "delete") return
+
+    setIsDeleting(true)
+    setDeleteError(null)
+
+    const { error } = await authClient.admin.banUser({
+      userId: dialog.user.id,
+    })
+
+    setIsDeleting(false)
+
+    if (error) {
+      setDeleteError(error.message || "Failed to delete user")
+      return
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["users"] })
+    closeDialog()
+  }
+
+  const isFormOpen = dialog.mode === "create" || dialog.mode === "edit"
+  const isDeleteOpen = dialog.mode === "delete"
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -33,12 +76,15 @@ export default function UsersPage() {
           </Button>
         </div>
 
-        <UsersTable onEdit={(user) => setDialog({ mode: "edit", user })} />
+        <UsersTable
+          onEdit={(user) => setDialog({ mode: "edit", user })}
+          onDelete={(user) => setDialog({ mode: "delete", user })}
+        />
 
         <Dialog
-          open={isOpen}
+          open={isFormOpen}
           onOpenChange={(open) => {
-            if (!open) setDialog({ mode: "closed" })
+            if (!open) closeDialog()
           }}
         >
           <DialogContent>
@@ -55,10 +101,44 @@ export default function UsersPage() {
             <UserForm
               key={dialog.mode === "edit" ? dialog.user.id : "create"}
               user={dialog.mode === "edit" ? dialog.user : undefined}
-              onSuccess={() => setDialog({ mode: "closed" })}
+              onSuccess={closeDialog}
             />
           </DialogContent>
         </Dialog>
+
+        <AlertDialog
+          open={isDeleteOpen}
+          onOpenChange={(open) => {
+            if (!open) closeDialog()
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete User</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete{" "}
+                {dialog.mode === "delete" && dialog.user.name}? This action
+                cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {deleteError && (
+              <p className="text-sm text-destructive">{deleteError}</p>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel size="lg" onClick={closeDialog}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                size="lg"
+                disabled={isDeleting}
+                onClick={handleDelete}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   )
