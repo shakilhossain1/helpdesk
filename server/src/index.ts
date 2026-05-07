@@ -7,6 +7,8 @@ import { toNodeHandler } from 'better-auth/node'
 import { auth } from './lib/auth'
 import { requireAuth } from './middleware/auth'
 import usersRouter from './routes/users'
+import ticketsRouter from './routes/tickets'
+import webhooksRouter from './routes/webhooks'
 import prisma from './lib/prisma'
 
 if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
@@ -51,6 +53,8 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/users', usersRouter)
+app.use('/api/tickets', ticketsRouter)
+app.use('/api/webhooks', webhooksRouter)
 
 app.get('/api/me', requireAuth, (req, res) => {
   const { id, name, email, role, image } = req.session.user

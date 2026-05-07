@@ -12,6 +12,18 @@ enum Role {
   agent
 }
 
+enum TicketStatus {
+  OPEN
+  RESOLVED
+  CLOSED
+}
+
+enum TicketCategory {
+  GENERAL_QUESTION
+  TECHNICAL_QUESTION
+  REFUND_REQUEST
+}
+
 model User {
   id            String    @id
   name          String
@@ -26,6 +38,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  tickets       Ticket[]
 
   @@map("user")
 }
@@ -76,4 +89,31 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Ticket {
+  id            Int             @id @default(autoincrement())
+  subject       String
+  body          String
+  senderEmail   String
+  senderName    String
+  status        TicketStatus    @default(OPEN)
+  category      TicketCategory?
+
+  // Email threading
+  messageId     String?         @unique
+  threadId      String?
+  inReplyTo     String?
+
+  // Agent assignment
+  assignedToId  String?
+  assignedTo    User?           @relation(fields: [assignedToId], references: [id])
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([threadId])
+  @@index([senderEmail])
+  @@index([status])
+  @@map("ticket")
 }
