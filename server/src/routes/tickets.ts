@@ -1,7 +1,7 @@
 import { Router } from "express"
 import { requireAuth } from "../middleware/auth"
 import prisma from "../lib/prisma"
-import type { TicketStatus, TicketCategory } from "@prisma/client"
+import type { TicketStatus, TicketCategory } from "@helpdesk/shared"
 
 const router = Router()
 

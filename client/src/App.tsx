@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import LoginPage from "./pages/LoginPage"
 import HomePage from "./pages/HomePage"
 import UsersPage from "./pages/UsersPage"
+import TicketsPage from "./pages/TicketsPage"
 import ProtectedRoute from "./components/ProtectedRoute"
 import { ROLES } from "./constants/roles"
 
@@ -23,6 +24,14 @@ export default function App() {
           element={
             <ProtectedRoute role={ROLES.ADMIN}>
               <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tickets"
+          element={
+            <ProtectedRoute>
+              <TicketsPage />
             </ProtectedRoute>
           }
         />
