@@ -37,13 +37,20 @@ async function requireTicket(id: number) {
   return ticket
 }
 
-// List tickets with optional filters and sorting
+// List tickets with optional filters, search, and sorting
 router.get("/", requireAuth, async (req, res) => {
-  const { status, category, sortBy, sortOrder } = req.query
+  const { status, category, sortBy, sortOrder, search } = req.query
 
-  const where: Record<string, unknown> = {}
+  const where: Prisma.TicketWhereInput = {}
   if (status) where.status = status as TicketStatus
   if (category) where.category = category as TicketCategory
+  if (typeof search === "string" && search.trim()) {
+    where.OR = [
+      { subject:     { contains: search, mode: "insensitive" } },
+      { senderName:  { contains: search, mode: "insensitive" } },
+      { senderEmail: { contains: search, mode: "insensitive" } },
+    ]
+  }
 
   const col = typeof sortBy === "string" && SORTABLE_COLUMNS.has(sortBy) ? sortBy : "createdAt"
   const dir: "asc" | "desc" = sortOrder === "asc" ? "asc" : "desc"

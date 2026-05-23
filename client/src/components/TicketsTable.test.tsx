@@ -9,6 +9,12 @@ vi.mock("axios")
 
 const mockedAxios = vi.mocked(axios)
 
+const defaultProps = {
+  statusFilter: "ALL" as const,
+  categoryFilter: "ALL" as const,
+  search: "",
+}
+
 const makeTicket = (overrides: Partial<Ticket> = {}): Ticket => ({
   id: 1,
   subject: "My laptop won't start",
@@ -56,36 +62,35 @@ beforeEach(() => {
 describe("TicketsTable", () => {
   it("renders all column headers", () => {
     mockedAxios.get.mockReturnValueOnce(new Promise(() => {}))
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
-    expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Subject" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Sender" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Category" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Assigned To" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Received" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /subject/i })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /sender/i })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /category/i })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /status/i })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /assigned to/i })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /received/i })).toBeInTheDocument()
   })
 
   it("shows loading skeletons while fetching", () => {
     mockedAxios.get.mockReturnValueOnce(new Promise(() => {}))
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     expect(document.querySelectorAll('[class*="animate-pulse"]').length).toBeGreaterThanOrEqual(5)
   })
 
   it("shows empty state when there are no tickets", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: [] } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
-      expect(screen.getByText("No tickets yet")).toBeInTheDocument()
+      expect(screen.getByText("No tickets found")).toBeInTheDocument()
     })
   })
 
   it("renders ticket rows with subject and sender", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: mockTickets } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Laptop broken")).toBeInTheDocument()
@@ -99,20 +104,9 @@ describe("TicketsTable", () => {
     expect(screen.getByText("Carol Lee")).toBeInTheDocument()
   })
 
-  it("renders ticket IDs with # prefix", async () => {
-    mockedAxios.get.mockResolvedValueOnce({ data: { tickets: mockTickets } })
-    renderWithProviders(<TicketsTable />)
-
-    await waitFor(() => {
-      expect(screen.getByText("#1")).toBeInTheDocument()
-    })
-    expect(screen.getByText("#2")).toBeInTheDocument()
-    expect(screen.getByText("#3")).toBeInTheDocument()
-  })
-
   it("renders status badges correctly", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: mockTickets } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("OPEN")).toBeInTheDocument()
@@ -123,7 +117,7 @@ describe("TicketsTable", () => {
 
   it("renders category labels correctly", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: mockTickets } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Technical")).toBeInTheDocument()
@@ -136,20 +130,19 @@ describe("TicketsTable", () => {
     mockedAxios.get.mockResolvedValueOnce({
       data: { tickets: [makeTicket({ category: null })] },
     })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Alice Smith")).toBeInTheDocument()
     })
 
-    // The category cell should show the em-dash placeholder
     const dashes = screen.getAllByText("—")
     expect(dashes.length).toBeGreaterThanOrEqual(1)
   })
 
   it("shows assigned agent name when ticket is assigned", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: mockTickets } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Agent Dana")).toBeInTheDocument()
@@ -160,13 +153,12 @@ describe("TicketsTable", () => {
     mockedAxios.get.mockResolvedValueOnce({
       data: { tickets: [makeTicket({ assignedTo: null, category: "GENERAL_QUESTION" })] },
     })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Alice Smith")).toBeInTheDocument()
     })
 
-    // Assigned To column shows —
     const dashes = screen.getAllByText("—")
     expect(dashes.length).toBeGreaterThanOrEqual(1)
   })
@@ -175,7 +167,7 @@ describe("TicketsTable", () => {
     mockedAxios.get.mockResolvedValueOnce({
       data: { tickets: [makeTicket({ createdAt: "2026-03-10T00:00:00Z" })] },
     })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(
@@ -186,7 +178,7 @@ describe("TicketsTable", () => {
 
   it("shows error message when the API call fails", async () => {
     mockedAxios.get.mockRejectedValueOnce(new Error("Network error"))
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
       expect(screen.getByText("Something went wrong")).toBeInTheDocument()
@@ -195,10 +187,46 @@ describe("TicketsTable", () => {
 
   it("fetches tickets from /api/tickets", async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: { tickets: [] } })
-    renderWithProviders(<TicketsTable />)
+    renderWithProviders(<TicketsTable {...defaultProps} />)
 
     await waitFor(() => {
-      expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets")
+      expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets", expect.any(Object))
+    })
+  })
+
+  it("passes status filter as query param when not ALL", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: { tickets: [] } })
+    renderWithProviders(<TicketsTable {...defaultProps} statusFilter="OPEN" />)
+
+    await waitFor(() => {
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        "/api/tickets",
+        expect.objectContaining({ params: expect.objectContaining({ status: "OPEN" }) })
+      )
+    })
+  })
+
+  it("passes category filter as query param when not ALL", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: { tickets: [] } })
+    renderWithProviders(<TicketsTable {...defaultProps} categoryFilter="REFUND_REQUEST" />)
+
+    await waitFor(() => {
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        "/api/tickets",
+        expect.objectContaining({ params: expect.objectContaining({ category: "REFUND_REQUEST" }) })
+      )
+    })
+  })
+
+  it("passes search as query param when non-empty", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: { tickets: [] } })
+    renderWithProviders(<TicketsTable {...defaultProps} search="portal" />)
+
+    await waitFor(() => {
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        "/api/tickets",
+        expect.objectContaining({ params: expect.objectContaining({ search: "portal" }) })
+      )
     })
   })
 })

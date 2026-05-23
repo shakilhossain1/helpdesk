@@ -23,6 +23,12 @@ import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react"
 
 export type { Ticket }
 
+interface TicketsTableProps {
+  statusFilter: Ticket["status"] | "ALL"
+  categoryFilter: NonNullable<Ticket["category"]> | "ALL"
+  search: string
+}
+
 const STATUS_BADGE: Record<Ticket["status"], "default" | "secondary" | "outline"> = {
   OPEN: "default",
   RESOLVED: "secondary",
@@ -103,17 +109,23 @@ const columns: ColumnDef<Ticket>[] = [
   },
 ]
 
-export default function TicketsTable() {
+export default function TicketsTable({ statusFilter, categoryFilter, search }: TicketsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }])
 
   const sortBy = sorting[0]?.id ?? "createdAt"
   const sortOrder = sorting[0]?.desc === false ? "asc" : "desc"
 
   const { data: tickets = [], isLoading, error } = useQuery({
-    queryKey: ["tickets", sortBy, sortOrder],
+    queryKey: ["tickets", sortBy, sortOrder, statusFilter, categoryFilter, search],
     queryFn: async () => {
       const { data } = await axios.get("/api/tickets", {
-        params: { sortBy, sortOrder },
+        params: {
+          sortBy,
+          sortOrder,
+          ...(statusFilter !== "ALL" && { status: statusFilter }),
+          ...(categoryFilter !== "ALL" && { category: categoryFilter }),
+          ...(search && { search }),
+        },
       })
       return data.tickets as Ticket[]
     },
@@ -131,8 +143,7 @@ export default function TicketsTable() {
   if (error) return <p className="text-destructive">Something went wrong</p>
 
   return (
-    <div className="rounded-lg border bg-white">
-      <Table>
+    <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -168,7 +179,7 @@ export default function TicketsTable() {
           ) : tickets.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                No tickets yet
+                No tickets found
               </TableCell>
             </TableRow>
           ) : (
@@ -184,6 +195,5 @@ export default function TicketsTable() {
           )}
         </TableBody>
       </Table>
-    </div>
   )
 }
