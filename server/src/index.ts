@@ -10,6 +10,8 @@ import usersRouter from './routes/users'
 import ticketsRouter from './routes/tickets'
 import webhooksRouter from './routes/webhooks'
 import prisma from './lib/prisma'
+import { HttpError } from './lib/errors'
+import type { Request, Response, NextFunction } from 'express'
 
 if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
   console.error("BETTER_AUTH_SECRET must be set to a random string of at least 32 characters")
@@ -59,6 +61,15 @@ app.use('/api/webhooks', webhooksRouter)
 app.get('/api/me', requireAuth, (req, res) => {
   const { id, name, email, role, image } = req.session.user
   res.json({ user: { id, name, email, role, image } })
+})
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message })
+    return
+  }
+  console.error(err)
+  res.status(500).json({ error: "Internal server error" })
 })
 
 app.listen(PORT, async () => {
